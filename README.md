@@ -16,6 +16,10 @@
 │   └── vite.config.ts        dev server 配置（open: false）
 ├── backend/                  FastAPI（Python） 后端
 │   ├── app/routers/resource.py  通用查询/导出/登记/动作接口
+│   ├── app/routers/handover.py  租约交接会话与剧本复演接口
+│   ├── app/handover/            租约/凭据/回执/现场签收/船位领域
+│   ├── app/scenarios/           S08 交接业务剧本（确定性时钟复演）
+│   ├── app/tests/               领域不变量回归（标准库 unittest）
 │   ├── app/services/<key>.py    每个模块独立领域逻辑
 │   ├── app/services/base.py     共享服务骨架
 │   └── app/store.py          内存数据仓库与示例数据
@@ -34,6 +38,22 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
 
 健康检查：`curl http://127.0.0.1:8000/api/health`
+
+### 租约交接剧本复演与回归测试
+
+巡检排期只登记日期、路线和班组；可到期的租约、交接凭据、完成回执、现场签收
+与船位资格都在独立的 `app/handover` 领域里，不污染通用资源模块：
+
+```bash
+cd backend
+.venv/bin/python -m app.scenarios.run                       # 5 个业务剧本（内置断言）
+.venv/bin/python -m unittest app.tests.test_handover -v     # 细粒度不变量回归
+```
+
+HTTP 层在 `/api/handover/*` 提供会话式操作（领取租约、报送、完成确认、在途回查、
+现场签收/归档、船位申请、推进时钟）以及 `POST /api/handover/replays` 复演入口；
+前端「租约交接」页（`/handover`）可整组复演并手动操作会话、查看 S08 交接视图。
+
 
 ### 前端
 
